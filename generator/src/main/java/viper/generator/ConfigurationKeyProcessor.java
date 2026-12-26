@@ -3,8 +3,15 @@ package viper.generator;
 import static java.util.stream.Collectors.toList;
 
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.io.Writer;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -29,20 +36,13 @@ import javax.lang.model.type.TypeMirror;
 import javax.tools.Diagnostic.Kind;
 import javax.tools.JavaFileObject;
 
-import com.google.common.base.Throwables;
 import org.apache.velocity.Template;
 import org.apache.velocity.VelocityContext;
 import org.apache.velocity.app.VelocityEngine;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableMap.Builder;
-
 import viper.CdiConfiguration;
 import viper.PropertyFileResolver;
 import viper.CdiConfiguration.PassAnnotations;
-
-import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
 
 @SupportedSourceVersion(SourceVersion.RELEASE_8)
 @SupportedAnnotationTypes({ "viper.CdiConfiguration", "viper.PropertyFileResolver" })
@@ -52,7 +52,7 @@ public class ConfigurationKeyProcessor extends AbstractProcessor {
 
 	@Override
 	public Set<String> getSupportedAnnotationTypes() {
-		return Sets.newHashSet(CdiConfiguration.class.getName(), PropertyFileResolver.class.getName());
+		return new HashSet<>(Arrays.asList(CdiConfiguration.class.getName(), PropertyFileResolver.class.getName()));
 	}
 
 	@Override
@@ -86,14 +86,14 @@ public class ConfigurationKeyProcessor extends AbstractProcessor {
 					String packageName = packageElement.getQualifiedName().toString();
 					note(e, String.format("All generated code will be under the \"%s\" package", packageName));
 
-					Builder<String, Object> builder = ImmutableMap.<String, Object> builder()
-						.put("generatorName",getClass().getCanonicalName())
-						.put("enumClass", className)
-						.put("packageName", packageName)
-						.put("passedAnnotations", passedAnnotations)
-						.put("producersForPrimitives", producersForPrimitives)
-						.put("annotationName", annotationName)
-						.put("configurationBeanName", configurationBeanName);
+					Map<String, Object> builder = new LinkedHashMap<>();
+					builder.put("generatorName", getClass().getCanonicalName());
+					builder.put("enumClass", className);
+					builder.put("packageName", packageName);
+					builder.put("passedAnnotations", passedAnnotations);
+					builder.put("producersForPrimitives", producersForPrimitives);
+					builder.put("annotationName", annotationName);
+					builder.put("configurationBeanName", configurationBeanName);
 					
 					getValidatorMethod(classElement).ifPresent(method -> {
 						note(e, String.format("Properties will be validated via predicates from the %s method in the enum", method));
@@ -110,8 +110,8 @@ public class ConfigurationKeyProcessor extends AbstractProcessor {
 								.orElse(className + "ConfigPath");
 						note(e, "A property-file based ConfigurationResolver will be generated, reading properties from "
 								+ path + " and customizable from system property " + systemPropertyName);
-						builder.put("propertiesPath", path)
-							.put("systemPropertyName", systemPropertyName);
+						builder.put("propertiesPath", path);
+						builder.put("systemPropertyName", systemPropertyName);
 					});
 					getKeyStringMethod(classElement).ifPresent(method -> {
 						note(e, "The key string for properties will be the one from the " + method + " method in the enum");
@@ -122,7 +122,7 @@ public class ConfigurationKeyProcessor extends AbstractProcessor {
 					note(e, String.format("The default key for the generated annotation will be \"%s\"", defaultKey));
 					builder.put("defaultKey", defaultKey);
 
-					ImmutableMap<String, Object> props = builder.build();
+					Map<String, Object> props = Collections.unmodifiableMap(new LinkedHashMap<>(builder));
 					
 					// generate cdi configuration
 					String configurationAnnotationClassName = packageName + "." + annotationName;
@@ -142,7 +142,9 @@ public class ConfigurationKeyProcessor extends AbstractProcessor {
 				} catch(IllegalArgumentException iae){
 					error(e, "Invalid paramters: "+ iae.getMessage());
 				} catch (IOException e1) {
-					error(e, "Error creating files: " + Throwables.getStackTraceAsString(e1));
+					StringWriter stackTrace = new StringWriter();
+					e1.printStackTrace(new PrintWriter(stackTrace));
+					error(e, "Error creating files: " + stackTrace);
 				}
 			} else {
 				error(e, "Code generation is supported only on enum types");
@@ -171,7 +173,7 @@ public class ConfigurationKeyProcessor extends AbstractProcessor {
 		return annotationName.replace("*", className);
 	}
 
-	private void generateSourceFileFromTemplate(Element element, String generatedClassName, String templateName, ImmutableMap<String, Object> templateProperties) throws IOException {
+	private void generateSourceFileFromTemplate(Element element, String generatedClassName, String templateName, Map<String, Object> templateProperties) throws IOException {
 		Template config = generateTemplateFor(templateName);
 		JavaFileObject configSourceFile = processingEnv.getFiler()
                 .createSourceFile(generatedClassName, element);
@@ -246,7 +248,7 @@ public class ConfigurationKeyProcessor extends AbstractProcessor {
 			.findAny();
 		
 		if(!mirror.isPresent()){
-			return Lists.newArrayList();
+			return new ArrayList<>();
 		}
 		Map<? extends ExecutableElement, ? extends AnnotationValue> elementValues = mirror.get().getElementValues();
 		Optional<? extends AnnotationValue> value = elementValues.entrySet().stream()
@@ -255,7 +257,7 @@ public class ConfigurationKeyProcessor extends AbstractProcessor {
 			.findFirst();
 		
 		if(!value.isPresent()){
-			return Lists.newArrayList();
+			return new ArrayList<>();
 		}
 		
 		@SuppressWarnings("unchecked")

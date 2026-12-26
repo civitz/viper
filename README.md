@@ -134,8 +134,6 @@ import java.util.function.Predicate;
 
 import javax.enterprise.context.ApplicationScoped;
 
-import com.google.common.primitives.Ints;
-
 import viper.CdiConfiguration;
 import viper.PropertyFileResolver;
 
@@ -164,7 +162,7 @@ import viper.PropertyFileResolver;
 @PropertyFileResolver(propertiesPath = "/tmp/viper/my.config", systemPropertyName="my_config_path")
 public enum CompleteEnum {
 
-	FIRST_PROPERTY("my.particular.key", s -> Ints.tryParse(s) != null),
+	FIRST_PROPERTY("my.particular.key", CompleteEnum::isInteger),
 
 	/*
 	 * You can mark a specific enum constant to be the default key instead of the
@@ -184,6 +182,18 @@ public enum CompleteEnum {
 	CompleteEnum(String key, Predicate<String> validator) {
 		this.key = key;
 		this.validator = validator;
+	}
+
+	private static boolean isInteger(String value) {
+		if (value == null) {
+			return false;
+		}
+		try {
+			Integer.parseInt(value);
+			return true;
+		} catch (NumberFormatException e) {
+			return false;
+		}
 	}
 
 	/*
