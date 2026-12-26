@@ -43,7 +43,7 @@
 		<tomee.version>1.7.1</tomee.version>
 		<junit.version>4.13.1</junit.version>
 		<velocity.version>1.7</velocity.version>
-		<assertj.version>3.5.2</assertj.version>
+		<assertj.version>3.27.7</assertj.version>
 	</properties>
 
 	<dependencyManagement>
