@@ -10,6 +10,7 @@ import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -28,8 +29,6 @@ import org.junit.FixMethodOrder;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runners.MethodSorters;
-
-import com.google.common.collect.Lists;
 
 import viper.generator.ConfigurationKeyProcessor;
 
@@ -51,10 +50,10 @@ public class MultipleEnumCoexistenceTest {
 		generatedSourcesDir = temp.newFolder("generated");
 	}
 
-	final List<String> enumClassesNames = Lists.newArrayList(
+	final List<String> enumClassesNames = new ArrayList<>(Arrays.asList(
 			CompleteEnum.class.getSimpleName(),
 			SimplestEnum.class.getSimpleName()
-		);
+		));
 
 	@Test // starts with "_" for method ordering
 	public void _shouldRunAnnotationProcessor() throws Exception {
