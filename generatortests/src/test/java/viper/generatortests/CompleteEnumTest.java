@@ -51,7 +51,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runners.MethodSorters;
 
-import com.github.javaparser.JavaParser;
+import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.expr.AnnotationExpr;
@@ -265,7 +265,7 @@ public class CompleteEnumTest {
 	public void shouldAddGeneratedAnnotationToGeneratedSourceCode_propertyFileResolver() throws Exception {
 		assumingAnnotationProcessorHasRun();
 		final File generatedPropertyResolver = findFileInGeneratedSources(enumClassName + "PropertyFileConfigurationResolver.java");
-		CompilationUnit compilationUnit = JavaParser.parse(generatedPropertyResolver);
+		CompilationUnit compilationUnit = StaticJavaParser.parse(generatedPropertyResolver);
 		TypeDeclaration typeDeclaration = compilationUnit.getTypes().get(0);
 
 		assertThat(typeDeclaration.getAnnotations())
@@ -276,7 +276,7 @@ public class CompleteEnumTest {
 	public void shouldAddGeneratedAnnotationToGeneratedSourceCode_configurationBean() throws Exception {
 		assumingAnnotationProcessorHasRun();
 		File generatedConfigurationBean = findFileInGeneratedSources(enumClassName + "ConfInjector.java");
-		CompilationUnit compilationUnit = JavaParser.parse(generatedConfigurationBean);
+		CompilationUnit compilationUnit = StaticJavaParser.parse(generatedConfigurationBean);
 		TypeDeclaration typeDeclaration = compilationUnit.getTypes().get(0);
 
 		assertThat(typeDeclaration.getAnnotations())
@@ -287,7 +287,7 @@ public class CompleteEnumTest {
 	public void shouldAddGeneratedAnnotationToGeneratedSourceCode_configurationAnnotation() throws Exception {
 		assumingAnnotationProcessorHasRun();
 		File generatedConfigurationBean = findFileInGeneratedSources("MyConfig.java");
-		CompilationUnit compilationUnit = JavaParser.parse(generatedConfigurationBean);
+		CompilationUnit compilationUnit = StaticJavaParser.parse(generatedConfigurationBean);
 		TypeDeclaration typeDeclaration = compilationUnit.getTypes().get(0);
 
 		assertThat(typeDeclaration.getAnnotations())
@@ -304,9 +304,9 @@ public class CompleteEnumTest {
 
 	private Condition<? super List<? extends AnnotationExpr>> aGeneratedAnnotationWithValue(String value) {
 		Predicate<? super List<? extends AnnotationExpr>> predicate = annotations -> annotations.stream()
-				.filter(a -> a.getName().toStringWithoutComments().equals("Generated"))
+				.filter(a -> a.getNameAsString().equals("Generated"))
 				.anyMatch(
-						a -> a.getChildrenNodes().stream().anyMatch(n -> n.toStringWithoutComments().contains(value)));
+						a -> a.getChildNodes().stream().anyMatch(n -> n.toString().contains(value)));
 		return new Condition<>(predicate, "a @Generated annotation with value " + value);
 	}
 
